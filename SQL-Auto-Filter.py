@@ -79,7 +79,7 @@ def fabricator (ruta, fichero, query, parametro, nquery, nfiltro):
     found_parentesis = string_query.find('()')
     found_nombre = string_query.find('.csv\';')
     if found_parentesis < 0:
-        raise ValueError("No se encuentra '() en la query")
+        raise ValueError("No se encuentra '()' en la query")
     
     name_query = query[:-4] + '_' + name_txt
     ruta_query_unif = os.path.join(ruta, name_query)
@@ -96,27 +96,27 @@ def fabricator (ruta, fichero, query, parametro, nquery, nfiltro):
             #Creamos la lista de valores a añadir en cada query.
             filtros = []
         
-        for chunk in chunks(Output_chunk, length_to_split_filtro):
-            # Se elige si se quiere con comillas o no
-            if habilitar_comillas.get():
-                valores = ','.join("'" + {v.replace("\'","")} + "'" for v in chunk)
-            else:
-                valores = ','.join({v.replace("\'","")} for v in chunk)
+            for chunk in chunks(Output_chunk, length_to_split_filtro):
+                # Se elige si se quiere con comillas o no
+                if habilitar_comillas.get():
+                    valores = ','.join("'" + v.replace("'","") + "'" for v in chunk)
+                else:
+                    valores = ','.join(v.replace("'","") for v in chunk)
             
-            filtros.append(parametro + " IN (" + valores + ")")
+                filtros.append(parametro + " IN (" + valores + ")")
         
-        bloque_filtro = '\nOR\n'.join(filtros)
+            bloque_filtro = '\nOR\n'.join(filtros)
         
-        #Creamos los ficheros txt
-        if found_nombre >= 0:
-            contenido_filtro = (string_query[:found_nombre] + '_' + str(i + 1) + string_query[found_nombre:found_parentesis] + '(' + bloque_filtro + ')' + string_query[found_parentesis + 2:])
-        else:
-            contenido_filtro = (string_query[:found_parentesis] + '(' + bloque_filtro + ')' + string_query[found_parentesis + 2:])
+            #Creamos los ficheros txt
+            if found_nombre >= 0:
+                contenido_filtro = (string_query[:found_nombre] + '_' + str(i + 1) + string_query[found_nombre:found_parentesis] + '(' + bloque_filtro + ')' + string_query[found_parentesis + 2:])
+            else:
+                contenido_filtro = (string_query[:found_parentesis] + '(' + bloque_filtro + ')' + string_query[found_parentesis + 2:])
         
-        query_individual = os.path.join(ruta, query[:-4] + '_' + str(i + 1) + '.txt')
-        with open(query_individual,"w") as qi:
-            qi.write(contenido_filtro)
-        query_unificada.write(contenido_filtro + '\n\n')
+            query_individual = os.path.join(ruta, query[:-4] + '_' + str(i + 1) + '.txt')
+            with open(query_individual,"w") as qi:
+                qi.write(contenido_filtro)
+            query_unificada.write(contenido_filtro + '\n\n')
     return name_query
 
 def ejecucion_script():
@@ -126,12 +126,6 @@ def ejecucion_script():
         valor_parametro = entrada_parametro.get().strip()
         valor_query = entrada_query.get().strip()
 
-        if valor_fichero.find(".txt") == -1:
-            valor_fichero = valor_fichero + ".txt"
-        
-        if valor_query.find("txt") == -1:
-            valor_query = valor_query + ".txt"
-        
         # Comprobaciones previas
         if not valor_ruta:
             raise ValueError("El campo de la ruta no puede estar vacío")
@@ -139,6 +133,12 @@ def ejecucion_script():
             raise ValueError("El campo de fichero no puede estar vacío")
         if not valor_query:
             raise ValueError("El campo de query no puede estar vacío")
+
+        if valor_fichero.find(".txt") == -1:
+            valor_fichero = valor_fichero + ".txt"
+        
+        if valor_query.find("txt") == -1:
+            valor_query = valor_query + ".txt"
         
         # Contruimos las entradas de los valores predeterminados cuando se habilita la modif de estos
         if checkbox_var.get():
@@ -156,10 +156,10 @@ def ejecucion_script():
             valor_nfiltro = 600
         
         # Con los valores tomados se ejecuta la func. fabricator()
-        new_query = fabricator(valor_ruta, valor_fichero, valor_query, valor_parametro, valor_nquery, valor_nfiltro)
+        name_query = fabricator(valor_ruta, valor_fichero, valor_query, valor_parametro, valor_nquery, valor_nfiltro)
 
         # Mostramos en panralla mensaje de ejecución correcta
-        messagebox.showinfo("Correcto", "El código se ha ejecutado correctamente. Se ha creado:\n" + new_query)
+        messagebox.showinfo("Correcto", "El código se ha ejecutado correctamente. Se ha creado:\n '" + name_query + "'")
             
     except ValueError as error:
         messagebox.showerror("Error en los datos", str(error))
@@ -174,7 +174,7 @@ root.geometry("420x400")
 root.resizable(False,False)
 
 # Campo para ruta
-tk.Label(root, text = r"Work rute (Ex -> C:\Users\user\...\Queries):").pack(anchor = "w", padx = 10, pady = (5,0))
+tk.Label(root, text = r"Work path (e.g -> C:\Users\user\...\Queries):").pack(anchor = "w", padx = 10, pady = (5,0))
 frame_ruta = tk.Frame(root)
 frame_ruta.pack(padx = 10, pady = 0, anchor = "w")
 entrada_ruta = tk.Entry(frame_ruta, width = 60)
@@ -182,7 +182,7 @@ entrada_ruta.pack(side = "left")
 tk.Button(frame_ruta, text = "🗑", font = ("Arial",11), command= lambda:entrada_ruta.delete(0, tk.END)).pack(side = "left", padx = 5)
 
 # Campo filtro
-tk.Label(root, text = r"File with values to use in the filter (Ex -> customers.txt):").pack(anchor = "w", padx = 10, pady = (5,0))
+tk.Label(root, text = r"File with values for the filter (e.g -> customers.txt):").pack(anchor = "w", padx = 10, pady = (5,0))
 frame_fichero = tk.Frame(root)
 frame_fichero.pack(padx = 10, pady = 0, anchor = "w")
 entrada_fichero = tk.Entry(frame_fichero, width = 60)
@@ -190,7 +190,7 @@ entrada_fichero.pack(side = "left")
 tk.Button(frame_fichero, text = "🗑", font = ("Arial",11), command= lambda:entrada_fichero.delete(0, tk.END)).pack(side = "left", padx = 5)
 
 # Campo query
-tk.Label(root, text = r"File with query build (Ex -> query_customer_billing.txt):").pack(anchor = "w", padx = 10, pady = (5,0))
+tk.Label(root, text = r"File containing the SQL query (Ex -> query_customer_billing.txt):").pack(anchor = "w", padx = 10, pady = (5,0))
 frame_query = tk.Frame(root)
 frame_query.pack(padx = 10, pady = 0, anchor = "w")
 entrada_query = tk.Entry(frame_query, width = 60)
@@ -198,7 +198,7 @@ entrada_query.pack(side = "left")
 tk.Button(frame_query, text = "🗑", font = ("Arial",11), command= lambda:entrada_query.delete(0, tk.END)).pack(side = "left", padx = 5)
 
 # Campo parametro
-tk.Label(root, text = r"Name of the column you want apply the filter (Ex -> CUSTOMER_KEY):").pack(anchor = "w", padx = 10, pady = (5,0))
+tk.Label(root, text = r"Name of the column to apply the filter (Ex -> CUSTOMER_KEY):").pack(anchor = "w", padx = 10, pady = (5,0))
 frame_parametro = tk.Frame(root)
 frame_parametro.pack(padx = 10, pady = 0, anchor = "w")
 entrada_parametro = tk.Entry(frame_parametro, width = 60)
@@ -211,7 +211,7 @@ tk.Checkbutton(root, text = "Use quotes in the filter.", variable = habilitar_co
 
 # Checkbox valores predeterminados
 checkbox_var = tk.BooleanVar()
-tk.Checkbutton(root, text = "Modify standar values.", variable = checkbox_var, command = habilitar_edicion).pack(anchor = "w", padx = 10, pady = 0)
+tk.Checkbutton(root, text = "Modify standard values.", variable = checkbox_var, command = habilitar_edicion).pack(anchor = "w", padx = 10, pady = 0)
 
 text_nquery = "20.000"
 text_nfilter = "600"
@@ -219,14 +219,14 @@ text_nfilter = "600"
 frame_valores = tk.Frame(root)
 frame_valores.pack(anchor= "w", padx= 10)
 
-tk.Label(frame_valores, text = "Default number of values per query are 20,000:").grid(row= 0, column=0, sticky= "w")
+tk.Label(frame_valores, text = "Default number of values per query is 20,000:").grid(row= 0, column=0, sticky= "w")
 entrada_nquery = tk.Entry(frame_valores, width = 10)
 entrada_nquery.insert(0, text_nquery)
 entrada_nquery.config(state= "disabled")
 entrada_nquery.grid(row= 0, column= 1, padx= 5)
 tk.Button(frame_valores, text = "🗑", font = ("Arial",11), command= lambda:entrada_nquery.delete(0, tk.END)).grid(row= 0, column= 2)
 
-tk.Label(frame_valores, text = "Default number of values per filter are 600:").grid(row= 1, column=0, sticky= "w")
+tk.Label(frame_valores, text = "Default number of values per filter is 600:").grid(row= 1, column=0, sticky= "w")
 entrada_nfiltro = tk.Entry(frame_valores, width = 10)
 entrada_nfiltro.insert(0, text_nfilter)
 entrada_nfiltro.config(state= "disabled")
